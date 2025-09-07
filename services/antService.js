@@ -1,4 +1,4 @@
-import { createAnt as storeCreateAnt, getAnts, getAnt as storeGetAnt, setAnt as storeSetAnt } from '../stores/antsStore.js';
+import { createAnt as storeCreateAnt, getAnts, getAnt as storeGetAnt, setAnt as storeSetAnt, deleteAnt as storeDeleteAnt } from '../stores/antsStore.js';
 import { OPEN_AI_CONFIG } from '../config/config.js';
 import { getNextAntName, generateRandomTopP, generateRandmTemperature } from '../utils/antUtils.js';
 
@@ -41,9 +41,14 @@ export function updateAnt(identifier, updates = {}) {
   return storeSetAnt(ant);
 }
 
+export function removeAnt(identifier) {
+  return storeDeleteAnt(identifier);
+}
+
 export default {
   createAnt,
   updateAnt,
+  removeAnt,
   getAnts
 };
 

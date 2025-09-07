@@ -1,0 +1,35 @@
+{
+  "name": "ai-ant-swarm",
+  "version": "1.0.0",
+  "description": "AI Ant Swarm with Real-time Collaboration and Consensus Building",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js",
+    "install-deps": "npm install",
+    "test": "node test-server.js",
+    "install-app": "node install.js",
+    "debug": "node debug-server.js",
+    "create-env": "python create-env.py",
+    "test-keys": "python test_api_keys.py",
+    "check-models": "python check-models.py"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  },
+  "keywords": [
+    "ai",
+    "swarm",
+    "collaboration",
+    "consensus",
+    "openai",
+    "anthropic"
+  ],
+  "author": "AI Ant Swarm Team",
+  "license": "MIT"
+}
