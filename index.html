@@ -10,54 +10,300 @@
     <div class="container">
       <!-- Left Panel - Ants Configuration -->
       <div class="panel ants-panel">
-        <div class="panel-header">
-          <div class="panel-title">Ant Swarm</div>
-          <div class="panel-subtitle">Configure your AI agents</div>
+        <div class="panel-header" onclick="togglePanel('ants')">
+          <div class="panel-title-container">
+            <div class="panel-title">Ant Swarm</div>
+            <div class="panel-subtitle">Configure your AI agents</div>
+          </div>
+          <div class="panel-toggle">
+            <span class="toggle-icon">▼</span>
+          </div>
         </div>
 
-        <button class="add-ant-btn" id="addAntBtn">+ Add New Ant</button>
-
-        <div class="ants-list scrollbar" id="antsList"></div>
+        <div class="panel-content" id="ants-content">
+          <button class="add-ant-btn" id="addAntBtn">+ Add New Ant</button>
+          <div class="ants-list scrollbar" id="antsList">
+            <div style="padding: 20px; text-align: center; color: #666;">
+              <p>No agents configured yet</p>
+              <p>Click "Add New Ant" to create your first AI agent</p>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- Center Panel - Chat Area -->
       <div class="panel chat-panel">
         <div class="panel-header">
-          <div class="panel-title">Conversation</div>
-          <div class="panel-subtitle">Chat with your AI swarm</div>
-        </div>
-
-        <div class="chat-area scrollbar" id="chatArea">
-          <div class="message assistant">
-            Hello! I'm ready to help you solve complex problems using our AI ant
-            swarm. What would you like to work on today?
+          <div class="panel-title-container">
+            <div class="panel-title">Conversation</div>
+            <div class="panel-subtitle">Chat with your AI swarm</div>
           </div>
         </div>
 
-        <div class="chat-input-container">
-          <textarea
-            id="chatInput"
-            class="chat-input"
-            placeholder="Describe your problem or ask a question..."
-            rows="3"
-          ></textarea>
-          <button class="send-button" id="sendBtn" title="Send message">➤</button>
+        <div class="panel-content">
+          <div class="chat-area scrollbar" id="chatArea">
+            <div class="message assistant">
+              Hello! I'm ready to help you solve complex problems using our AI ant
+              swarm. What would you like to work on today?
+            </div>
+          </div>
+          
+          <!-- Clear Conversation Button -->
+          <div class="clear-conversation-container">
+            <button class="clear-conversation-btn" onclick="clearConversation()">
+              🗑️ Clear Conversation
+            </button>
+          </div>
+
+          <!-- Discussion Mode Section -->
+          <div class="discussion-mode-section">
+            <div class="discussion-mode-header" onclick="togglePanel('discussion')">
+              <div class="discussion-mode-title">
+                <span>⚙️ Discussion Settings</span>
+              </div>
+              <div class="panel-toggle">
+                <span class="toggle-icon">▼</span>
+              </div>
+            </div>
+            
+            <div class="discussion-mode-content" id="discussion-content">
+              
+              <!-- Discussion Type Selection -->
+              <div class="discussion-type-container">
+            <div class="discussion-type-label">Discussion Mode:</div>
+            <div class="discussion-type-options">
+              <label class="discussion-option">
+                <input type="radio" name="discussionType" value="standard" checked>
+                <span class="radio-custom"></span>
+                <span class="option-text">Standard</span>
+              </label>
+              <label class="discussion-option">
+                <input type="radio" name="discussionType" value="debate">
+                <span class="radio-custom"></span>
+                <span class="option-text">Debate</span>
+              </label>
+              <label class="discussion-option">
+                <input type="radio" name="discussionType" value="consensus">
+                <span class="radio-custom"></span>
+                <span class="option-text">Consensus</span>
+              </label>
+              <label class="discussion-option">
+                <input type="radio" name="discussionType" value="iterative">
+                <span class="radio-custom"></span>
+                <span class="option-text">Iterative</span>
+              </label>
+              <label class="discussion-option">
+                <input type="radio" name="discussionType" value="collaborative">
+                <span class="radio-custom"></span>
+                <span class="option-text">Collaborative</span>
+              </label>
+            </div>
+            
+            <!-- Rounds Configuration -->
+            <div class="rounds-config" id="roundsConfig" style="display: none;">
+              <div class="rounds-label">Number of Rounds:</div>
+              <div class="rounds-input-container">
+                <input type="number" id="customRounds" min="1" max="10" value="3" class="rounds-input">
+                <span class="rounds-note">(1-10 rounds)</span>
+              </div>
+              
+              <!-- Token/Word Limits -->
+              <div class="limits-config">
+                <div class="limits-label">Response Limits:</div>
+                <div class="limits-inputs">
+                  <div class="limit-input-group">
+                    <label for="maxTokens">Max Tokens:</label>
+                    <input type="number" id="maxTokens" min="50" max="4000" value="512" class="limit-input">
+                  </div>
+                  <div class="limit-input-group">
+                    <label for="maxWords">Max Words:</label>
+                    <input type="number" id="maxWords" min="20" max="2000" value="200" class="limit-input">
+                  </div>
+                </div>
+                <div class="limits-note">(Tokens: 50-4000, Words: 20-2000)</div>
+              </div>
+            </div>
+            </div>
+          </div>
+          
+            <div class="chat-input-container">
+              <textarea
+              id="chatInput"
+              class="chat-input"
+              placeholder="Describe your problem or ask a question..."
+              rows="3"
+                ></textarea>
+              <button class="send-button" id="sendBtn" title="Send message">➤</button>
+            </div>
+          </div>
         </div>
       </div>
 
       <!-- Right Panel - Ant Responses -->
       <div class="panel responses-panel">
-        <div class="panel-header">
-          <div class="panel-title">Ant Responses</div>
-          <div class="panel-subtitle">Individual agent outputs</div>
+        <div class="panel-header" onclick="togglePanel('responses')">
+          <div class="panel-title-container">
+            <div class="panel-title">Ant Responses</div>
+            <div class="panel-subtitle">Individual agent outputs</div>
+          </div>
+          <div class="panel-toggle">
+            <span class="toggle-icon">▼</span>
+          </div>
         </div>
 
-        <div class="responses-list scrollbar" id="responsesList"></div>
+        <div class="panel-content" id="responses-content">
+          <div class="responses-list scrollbar" id="responsesList">
+            <div style="padding: 20px; text-align: center; color: #666;">
+              <p>No responses yet</p>
+              <p>Individual agent outputs will appear here</p>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
     <script type="module" src="./app.js"></script>
+    <script>
+      // Old toggleConclusion function removed - now using modals
+      
+      // Global function for clearing conversation
+      function clearConversation() {
+        if (confirm('Are you sure you want to clear all conversation content? This action cannot be undone.')) {
+          const chatArea = document.getElementById('chatArea');
+          if (chatArea) {
+            chatArea.innerHTML = '';
+          }
+        }
+      }
+
+      // Global function for panel toggle
+      function togglePanel(panelType) {
+        let content, toggleIcon, panel;
+        
+        if (panelType === 'discussion') {
+          content = document.getElementById('discussion-content');
+          toggleIcon = document.querySelector('.discussion-mode-header .toggle-icon');
+          panel = null; // Discussion mode is not a full panel
+        } else {
+          content = document.getElementById(`${panelType}-content`);
+          toggleIcon = document.querySelector(`#${panelType}-content`).parentElement.querySelector('.toggle-icon');
+          panel = document.querySelector(`.${panelType}-panel`);
+        }
+        
+        if (content.classList.contains('collapsed')) {
+          content.classList.remove('collapsed');
+          toggleIcon.textContent = '▼';
+          if (panel) panel.classList.remove('collapsed');
+        } else {
+          content.classList.add('collapsed');
+          toggleIcon.textContent = '▲';
+          if (panel) panel.classList.add('collapsed');
+        }
+        
+        // Save state to localStorage
+        localStorage.setItem(`panel-${panelType}-collapsed`, content.classList.contains('collapsed'));
+        
+        // Update grid layout for main panels
+        if (panelType === 'ants' || panelType === 'responses') {
+          updateGridLayout();
+        }
+      }
+
+      // Update grid layout based on collapsed panels
+      function updateGridLayout() {
+        const container = document.querySelector('.container');
+        const antsCollapsed = document.querySelector('.ants-panel').classList.contains('collapsed');
+        const responsesCollapsed = document.querySelector('.responses-panel').classList.contains('collapsed');
+        
+        // Remove existing grid classes
+        container.classList.remove('ants-collapsed', 'responses-collapsed', 'both-collapsed');
+        
+        if (antsCollapsed && responsesCollapsed) {
+          container.classList.add('both-collapsed');
+        } else if (antsCollapsed) {
+          container.classList.add('ants-collapsed');
+        } else if (responsesCollapsed) {
+          container.classList.add('responses-collapsed');
+        }
+      }
+
+      // Load panel states on page load
+      document.addEventListener('DOMContentLoaded', function() {
+        // Force all panels to be expanded by default
+        ['ants', 'responses'].forEach(panelType => {
+          const content = document.getElementById(`${panelType}-content`);
+          const toggleIcon = document.querySelector(`#${panelType}-content`).parentElement.querySelector('.toggle-icon');
+          const panel = document.querySelector(`.${panelType}-panel`);
+          
+          if (content && toggleIcon && panel) {
+            // Remove any collapsed classes
+            content.classList.remove('collapsed');
+            panel.classList.remove('collapsed');
+            toggleIcon.textContent = '▼';
+            
+            // Force visibility
+            content.style.display = 'flex';
+            content.style.opacity = '1';
+            content.style.maxHeight = 'none';
+          }
+        });
+        
+        // Discussion mode should be expanded by default
+        const content = document.getElementById('discussion-content');
+        const toggleIcon = document.querySelector('.discussion-mode-header .toggle-icon');
+        if (content && toggleIcon) {
+          content.classList.remove('collapsed');
+          toggleIcon.textContent = '▼';
+        }
+        
+        // Update grid layout after loading states
+        updateGridLayout();
+      });
+
+      // Modal functions
+      function openConclusionModal(title, content) {
+        const modal = document.getElementById('conclusionModal');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalBody = document.getElementById('modalBody');
+        
+        modalTitle.textContent = title;
+        modalBody.innerHTML = content;
+        modal.style.display = 'block';
+        
+        // Prevent body scroll when modal is open
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeConclusionModal() {
+        const modal = document.getElementById('conclusionModal');
+        modal.style.display = 'none';
+        
+        // Restore body scroll
+        document.body.style.overflow = 'auto';
+      }
+
+      // Close modal when clicking outside of it
+      window.onclick = function(event) {
+        const modal = document.getElementById('conclusionModal');
+        if (event.target === modal) {
+          closeConclusionModal();
+        }
+      }
+    </script>
+
+    <!-- Conclusion Modal -->
+    <div id="conclusionModal" class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 id="modalTitle">Discussion Conclusion</h3>
+          <span class="close" onclick="closeConclusionModal()">&times;</span>
+        </div>
+        <div class="modal-body" id="modalBody">
+          <!-- Conclusion content will be inserted here -->
+        </div>
+      </div>
+    </div>
   </body>
-  </html>
+</html>
 
 

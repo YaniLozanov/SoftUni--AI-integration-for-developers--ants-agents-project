@@ -1,6 +1,8 @@
 import antService from './antService.js';
 import requestOpenAI from '../clients/openai.js';
-import { renderResponses } from './htmlService.js';
+import requestClaude from '../clients/claude.js';
+import { renderResponses, clearWelcomeMessage, appendAssistantMessage } from './htmlService.js';
+import { CLAUDE_CONFIG } from '../config/config.js';
 
 /**
  * Activates the swarm for a given problem statement.
@@ -14,6 +16,9 @@ import { renderResponses } from './htmlService.js';
  * @returns {Promise<Array<{ antId:string, name:string, model:string, text:string }>>}
  */
 export async function activateSwarm(problemText) {
+  // Clear welcome message when activating swarm
+  clearWelcomeMessage();
+  
   const problem = String(problemText ?? '').trim();
   const ants = antService.getAnts();
   if (!Array.isArray(ants) || ants.length === 0 || !problem) return [];
@@ -36,9 +41,55 @@ export async function activateSwarm(problemText) {
   });
 
   const results = await Promise.all(calls);
-  console.log('Swarm results:', results);
   renderResponses(results);
+  
+  // Generate Claude summary for conversation
+  try {
+    const summary = await generateClaudeSummary(problem, results);
+    if (summary) {
+      appendAssistantMessage(summary);
+    }
+  } catch (error) {
+    console.error('Error generating Claude summary:', error);
+  }
+  
   return results;
+}
+
+/**
+ * Generate a concise summary using Claude
+ */
+async function generateClaudeSummary(problem, results) {
+  if (!results || results.length === 0) return null;
+  
+  const agentResponses = results.map((result, index) => 
+    `**Agent ${index + 1} (${result.name}):**\n${result.text}`
+  ).join('\n\n');
+  
+  const prompt = `Please provide a concise summary of the following AI agent responses:
+
+Agent Responses:
+${agentResponses}
+
+Simply summarize the key points from both responses in a clear, brief format.`;
+
+  try {
+    const config = {
+      ...CLAUDE_CONFIG,
+      messages: [
+        {
+          role: 'user',
+          content: prompt
+        }
+      ]
+    };
+    
+    const { text } = await requestClaude(config);
+    return text || 'Summary generation failed.';
+  } catch (error) {
+    console.error('Error calling Claude for summary:', error);
+    return null;
+  }
 }
 
 export default { activateSwarm };
