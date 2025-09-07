@@ -12,6 +12,9 @@ The AI Ant Swarm is a sophisticated multi-agent system that enables AI agents to
 - **Modal-Based UI**: Space-efficient design with expandable content
 - **Flexible Discussion Modes**: 5 different collaboration styles for various use cases
 - **Secure API Management**: Server-side key handling with fallback systems
+- **Enhanced System Prompts**: Mode-specific prompts that maximize agent output quality
+- **Configurable Claude Analysis**: User-adjustable settings for conclusion generation
+- **Multi-Step Response Handling**: Intelligent waiting for complete AI analysis
 
 ## 🚀 Features
 
@@ -23,6 +26,9 @@ The AI Ant Swarm is a sophisticated multi-agent system that enables AI agents to
 - **Live Visualization**: Real-time view of agent interactions and status
 - **Modal Conclusions**: Space-efficient display of AI-generated analysis
 - **Collapsible Panels**: Customizable interface with expandable sections
+- **Enhanced Agent Prompts**: Mode-specific system prompts for optimized agent behavior
+- **Configurable Claude Settings**: Adjustable temperature, top-p, and token limits for analysis
+- **Intelligent Response Handling**: Multi-step conversation system for complete AI analysis
 
 ### Discussion Types
 1. **Standard**: Independent agent responses with Claude summarization
@@ -30,6 +36,23 @@ The AI Ant Swarm is a sophisticated multi-agent system that enables AI agents to
 3. **Consensus**: Agents work toward finding common ground and agreement
 4. **Iterative**: Agents build upon and refine each other's ideas
 5. **Collaborative**: Agents work together on shared solutions
+
+### Enhanced System Prompts
+Each discussion mode now includes specialized system prompts that are automatically applied to agents:
+
+- **Debate Mode**: Agents receive expert debater prompts for constructing strong arguments
+- **Consensus Mode**: Agents get consensus-building prompts for finding common ground
+- **Iterative Mode**: Agents receive innovative thinking prompts for building upon ideas
+- **Collaborative Mode**: Agents get master collaborator prompts for creating synergy
+- **Standard Mode**: Uses default helpful assistant prompts
+
+### Configurable Claude Analysis
+The application now includes user-adjustable settings for Claude's conclusion generation:
+
+- **Temperature**: Controls randomness (0.0 = deterministic, 1.0 = very random)
+- **Top-P**: Controls diversity (0.1 = focused, 1.0 = diverse)
+- **Max Tokens**: Maximum tokens for Claude's analysis (default: 3000)
+- **Max Words**: Maximum words for Claude's analysis (default: 600)
 
 ### Technical Features
 - **Server-side API Management**: Secure API key handling with .env support
@@ -39,6 +62,9 @@ The AI Ant Swarm is a sophisticated multi-agent system that enables AI agents to
 - **Voting System**: Built-in voting mechanisms for consensus building
 - **Markdown Support**: Rich text formatting in AI responses
 - **Mobile-Responsive**: Works on desktop and mobile devices
+- **Multi-Step Response Handling**: Intelligent conversation system for complete AI analysis
+- **Configurable Prompts**: User-modifiable system prompts stored in config.js
+- **Enhanced Error Handling**: Robust fallback mechanisms for incomplete responses
 
 ## 🏗️ Project Structure
 
@@ -268,6 +294,19 @@ If you prefer to run without a server:
 - **Clear Conversation**: Use the "Clear Conversation" button to reset
 - **Real-time Updates**: See agent status changes in real-time
 
+#### Multi-Step Response Handling
+- **Intelligent Analysis**: Claude's responses are automatically validated for completeness
+- **Acknowledgment Detection**: System detects when Claude provides initial acknowledgment vs. complete analysis
+- **Conversation Continuation**: Automatically requests complete analysis if initial response is incomplete
+- **Quality Assurance**: Ensures conclusions contain structured analysis with headings and bullet points
+- **Fallback Protection**: Graceful handling of incomplete or failed responses
+
+#### Enhanced Agent Behavior
+- **Mode-Specific Prompts**: Each discussion mode applies specialized system prompts to agents
+- **Optimized Output**: Prompts are designed to maximize agent performance for specific collaboration styles
+- **Consistent Quality**: All agents receive appropriate instructions based on the selected discussion mode
+- **User Customizable**: System prompts can be modified in `config/config.js` for advanced users
+
 ## 🔧 Configuration
 
 ### Environment Variables
@@ -301,6 +340,33 @@ Each agent can be configured with:
 - **Max Tokens**: Maximum tokens per response (default: 1000)
 - **Max Words**: Maximum words per response (default: 200)
 - **Discussion Type**: Choose from 5 collaboration modes
+
+### Claude Analysis Settings
+
+The application includes configurable settings for Claude's conclusion generation:
+
+- **Temperature**: Controls response creativity (0.0-1.0, default: 0.7)
+- **Top-P**: Controls response diversity (0.0-1.0, default: 0.9)
+- **Max Tokens**: Maximum tokens for analysis (100-4000, default: 3000)
+- **Max Words**: Maximum words for analysis (50-1000, default: 600)
+
+### Enhanced System Prompts Configuration
+
+System prompts are stored in `config/config.js` and can be customized:
+
+- **DISCUSSION_MODE_PROMPTS**: Mode-specific prompts for agents
+- **CLAUDE_DISCUSSION_PROMPTS**: Claude's analysis prompts for each mode
+- **CLAUDE_ANALYSIS_SETTINGS**: Default settings for Claude analysis
+
+Example customization:
+```javascript
+// In config/config.js
+export const DISCUSSION_MODE_PROMPTS = {
+  debate: `You are an expert debater who constructs strong arguments...`,
+  consensus: `You are a skilled consensus builder who excels at finding common ground...`,
+  // ... other modes
+};
+```
 
 ## 🧪 Testing & Debugging
 
@@ -401,6 +467,23 @@ The `test_api_keys.py` script will:
 - Try refreshing the page
 - Check CSS for conflicts
 
+#### 6. Incomplete Conclusions
+**Symptoms**: Modal shows only partial analysis or acknowledgment messages
+**Solutions**:
+- Check Claude settings (temperature, top-p, max tokens)
+- Verify Claude API key is valid and has sufficient credits
+- Check browser console for multi-step response errors
+- Try increasing max tokens in Claude settings
+- Ensure stable internet connection for multi-step conversations
+
+#### 7. Claude Settings Not Applied
+**Symptoms**: Claude analysis doesn't reflect configured settings
+**Solutions**:
+- Verify settings are saved in the UI
+- Check that `getClaudeSettings()` function is working
+- Ensure settings are being passed to the API calls
+- Check browser console for settings-related errors
+
 ### Debug Mode
 
 Enable comprehensive debug logging:
@@ -486,6 +569,56 @@ npm run debug
 - Use high-creativity agents
 - Enable iterative mode for idea building
 - Set generous token limits for detailed responses
+
+### Advanced Claude Configuration
+
+**High-Quality Analysis**
+```javascript
+// In config/config.js
+export const CLAUDE_ANALYSIS_SETTINGS = {
+  temperature: 0.3,        // More deterministic analysis
+  topP: 0.8,              // Focused responses
+  maxTokens: 4000,        // Longer, more detailed conclusions
+  maxWords: 800           // Comprehensive analysis
+};
+```
+
+**Creative Analysis**
+```javascript
+export const CLAUDE_ANALYSIS_SETTINGS = {
+  temperature: 0.9,        // More creative analysis
+  topP: 0.95,             // Diverse perspectives
+  maxTokens: 3000,        // Balanced length
+  maxWords: 600           // Good detail level
+};
+```
+
+### Custom System Prompts
+
+**Enhanced Debate Prompts**
+```javascript
+// In config/config.js
+export const DISCUSSION_MODE_PROMPTS = {
+  debate: `You are an expert debater who constructs strong arguments and counter-arguments. Your role is to:
+- Present compelling evidence and logical reasoning
+- Challenge opposing viewpoints with facts and analysis
+- Build persuasive arguments that support your position
+- Anticipate and address potential counterarguments
+- Maintain respectful but assertive debate style`
+};
+```
+
+**Custom Consensus Prompts**
+```javascript
+export const DISCUSSION_MODE_PROMPTS = {
+  consensus: `You are a skilled consensus builder who excels at finding common ground. Your role is to:
+- Identify areas of agreement between different perspectives
+- Propose compromises that address multiple concerns
+- Facilitate productive dialogue and mutual understanding
+- Build bridges between opposing viewpoints
+- Guide the group toward practical, implementable solutions`
+};
+```
 
 ## 🤝 Contributing
 

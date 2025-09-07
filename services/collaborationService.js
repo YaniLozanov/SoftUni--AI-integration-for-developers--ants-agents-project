@@ -3,7 +3,7 @@ import requestOpenAI from '../clients/openai.js';
 import requestClaude from '../clients/claude.js';
 import { renderCollaborationView, updateAgentStatus, addDiscussionMessage, updateDiscussionProgress, appendAssistantMessage, clearWelcomeMessage } from './htmlService.js';
 import { parseMarkdown } from '../utils/markdownParser.js';
-import { CLAUDE_CONFIG } from '../config/config.js';
+import { CLAUDE_CONFIG, DISCUSSION_MODE_PROMPTS, CLAUDE_DISCUSSION_PROMPTS, CLAUDE_ANALYSIS_SETTINGS } from '../config/config.js';
 
 /**
  * Discussion Types Configuration
@@ -337,22 +337,13 @@ class CollaborationService {
     const lengthInstruction = lengthConstraints.length > 0 ? 
       `\n\nIMPORTANT: ${lengthConstraints.join(' ')}` : '';
     
-    switch (interaction) {
-      case 'debate':
-        return `${basePrompt}\n\nYou are participating in a structured debate. Present strong arguments, evidence, and counter-arguments. Be respectful but assertive.${lengthInstruction}`;
-      
-      case 'consensus':
-        return `${basePrompt}\n\nYou are working toward consensus with other agents. Listen to others' ideas, find common ground, and help build agreement.${lengthInstruction}`;
-      
-      case 'iterative':
-        return `${basePrompt}\n\nYou are building upon others' ideas. Take previous responses and improve, refine, or extend them constructively.${lengthInstruction}`;
-      
-      case 'collaborative':
-        return `${basePrompt}\n\nYou are collaborating with other agents on a shared solution. Work together, build on each other's ideas, and create something better together.${lengthInstruction}`;
-      
-      default:
-        return `${basePrompt}${lengthInstruction}`;
+    // Use enhanced prompts from config for special discussion modes
+    if (interaction !== 'none' && DISCUSSION_MODE_PROMPTS[interaction]) {
+      return `${basePrompt}\n\n${DISCUSSION_MODE_PROMPTS[interaction]}${lengthInstruction}`;
     }
+    
+    // Fallback to default behavior for standard mode
+    return `${basePrompt}${lengthInstruction}`;
   }
 
   /**
@@ -478,14 +469,11 @@ class CollaborationService {
         // Create compact conclusion summary that opens modal
         const stickyConclusion = document.createElement('div');
         stickyConclusion.className = 'conclusion-sticky';
-        // Escape the conclusion text for safe HTML insertion
-        const escapedConclusionText = parseMarkdown(conclusionText)
-          .replace(/`/g, '\\`')
-          .replace(/'/g, "\\'")
-          .replace(/"/g, '\\"');
+        // Store conclusion text in data attribute to avoid escaping issues
+        const conclusionHtml = parseMarkdown(conclusionText);
         
         stickyConclusion.innerHTML = `
-          <div class="conclusion-summary" onclick="openConclusionModal('🎯 ${config.name} Discussion Conclusion', \`${escapedConclusionText}\`)">
+          <div class="conclusion-summary" data-conclusion-text="${encodeURIComponent(conclusionHtml)}" onclick="openConclusionModalFromData(this)">
             <h4>
               🎯 ${config.name} Discussion Conclusion
               <span class="expand-icon">👁️</span>
@@ -508,6 +496,7 @@ class CollaborationService {
   
   /**
    * Generate AI-powered conclusion using Claude to analyze agent responses
+   * Handles multi-step responses where Claude might need to think and generate multiple responses
    */
   async generateAIConclusion(problem, responses, config) {
     try {
@@ -519,20 +508,137 @@ class CollaborationService {
       // Create Claude prompt based on discussion type
       const claudePrompt = this.buildClaudeConclusionPrompt(interaction, context);
       
-      // Get Claude's analysis
-      const { text: claudeResponse } = await requestClaude({
-        model: 'claude-sonnet-4-20250514',
-        systemPrompt: this.getClaudeConclusionSystemPrompt(interaction),
-        prompt: claudePrompt,
-        maxOutputTokens: 1000
-      });
+      // Get current Claude settings from UI or use defaults
+      const claudeSettings = this.getCurrentClaudeSettings();
       
-      return claudeResponse;
+      // Use multi-step conversation to get complete analysis
+      const completeAnalysis = await this.getCompleteClaudeAnalysis(
+        claudePrompt, 
+        interaction, 
+        claudeSettings
+      );
+      
+      return completeAnalysis;
     } catch (error) {
       console.error('Error generating AI conclusion:', error);
       // Fallback to template-based conclusion
       return this.buildConclusionText(problem, responses, config);
     }
+  }
+
+  /**
+   * Get complete analysis from Claude using multi-step conversation
+   * Continues until Claude provides a complete, final analysis
+   */
+  async getCompleteClaudeAnalysis(initialPrompt, interaction, claudeSettings) {
+    const systemPrompt = this.getClaudeConclusionSystemPrompt(interaction);
+    const maxAttempts = 3;
+    let conversationHistory = [
+      { role: 'user', content: initialPrompt }
+    ];
+    
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        // Get Claude's response
+        const { text: claudeResponse } = await requestClaude({
+          model: 'claude-sonnet-4-20250514',
+          systemPrompt: systemPrompt,
+          messages: conversationHistory,
+          temperature: claudeSettings.temperature,
+          topP: claudeSettings.topP,
+          maxOutputTokens: claudeSettings.maxTokens
+        });
+        
+        // Add Claude's response to conversation history
+        conversationHistory.push({ role: 'assistant', content: claudeResponse });
+        
+        // Check if this is a complete analysis (not just an acknowledgment)
+        if (this.isCompleteAnalysis(claudeResponse, attempt)) {
+          return claudeResponse;
+        }
+        
+        // If not complete, ask Claude to continue with the full analysis
+        if (attempt < maxAttempts) {
+          const followUpPrompt = `Please provide your complete analysis now. I need the full conclusion with detailed insights, not just an acknowledgment.`;
+          conversationHistory.push({ role: 'user', content: followUpPrompt });
+        }
+        
+      } catch (error) {
+        console.error(`Error in Claude analysis attempt ${attempt}:`, error);
+        if (attempt === maxAttempts) {
+          throw error;
+        }
+      }
+    }
+    
+    // If we've exhausted attempts, return the last response
+    const lastResponse = conversationHistory[conversationHistory.length - 1];
+    return lastResponse?.content || 'Analysis generation failed.';
+  }
+
+  /**
+   * Check if Claude's response is a complete analysis or just an acknowledgment
+   */
+  isCompleteAnalysis(response, attempt) {
+    if (!response || response.length < 100) {
+      return false;
+    }
+    
+    // Check for acknowledgment phrases that indicate incomplete response
+    const acknowledgmentPhrases = [
+      "I'll analyze",
+      "Let me analyze",
+      "I'll examine",
+      "Let me examine",
+      "I'll review",
+      "Let me review",
+      "I'll provide",
+      "Let me provide",
+      "I'll give you",
+      "Let me give you"
+    ];
+    
+    const lowerResponse = response.toLowerCase();
+    const hasAcknowledgment = acknowledgmentPhrases.some(phrase => 
+      lowerResponse.includes(phrase.toLowerCase())
+    );
+    
+    // If it's the first attempt and has acknowledgment, it's likely incomplete
+    if (attempt === 1 && hasAcknowledgment && response.length < 500) {
+      return false;
+    }
+    
+    // Check for analysis indicators
+    const analysisIndicators = [
+      "## analysis",
+      "## conclusion",
+      "## summary",
+      "## findings",
+      "## key points",
+      "## recommendations",
+      "**analysis**",
+      "**conclusion**",
+      "**summary**",
+      "**findings**",
+      "**key points**",
+      "**recommendations**"
+    ];
+    
+    const hasAnalysisStructure = analysisIndicators.some(indicator => 
+      lowerResponse.includes(indicator.toLowerCase())
+    );
+    
+    // If it has analysis structure and is substantial, it's likely complete
+    if (hasAnalysisStructure && response.length > 300) {
+      return true;
+    }
+    
+    // If it's a later attempt and substantial, consider it complete
+    if (attempt > 1 && response.length > 500) {
+      return true;
+    }
+    
+    return false;
   }
   
   /**
@@ -579,24 +685,26 @@ class CollaborationService {
    * Get Claude system prompt for conclusion analysis
    */
   getClaudeConclusionSystemPrompt(interaction) {
-    const basePrompt = "You are an expert analyst tasked with synthesizing multi-agent discussions into clear, actionable conclusions. Always use headings and bullet points instead of numbered lists for better readability.";
-    
-    switch (interaction) {
-      case 'debate':
-        return `${basePrompt} You excel at identifying the strongest arguments, weighing evidence objectively, and providing balanced judgments. Be impartial and focus on the quality of reasoning and evidence presented.`;
-      
-      case 'consensus':
-        return `${basePrompt} You are skilled at identifying common ground, highlighting areas of agreement, and assessing the strength of collaborative solutions. Focus on the consensus-building process and the quality of the final agreement.`;
-      
-      case 'iterative':
-        return `${basePrompt} You are expert at tracing the evolution of ideas, identifying improvements made in each iteration, and synthesizing the final refined solution. Show how the iterative process led to better outcomes.`;
-      
-      case 'collaborative':
-        return `${basePrompt} You excel at identifying synergies between different perspectives, showing how collaborative efforts create value beyond individual contributions, and synthesizing integrated solutions.`;
-      
-      default:
-        return `${basePrompt} You provide clear, insightful analysis of multi-agent discussions with actionable conclusions.`;
+    // Use the enhanced prompts from config, with fallback to default
+    if (CLAUDE_DISCUSSION_PROMPTS[interaction]) {
+      return CLAUDE_DISCUSSION_PROMPTS[interaction];
     }
+    
+    // Fallback for standard mode or unknown interactions
+    return CLAUDE_DISCUSSION_PROMPTS.standard;
+  }
+
+  /**
+   * Get current Claude settings from UI or use defaults
+   */
+  getCurrentClaudeSettings() {
+    // Try to get settings from global function (if available)
+    if (typeof getClaudeSettings === 'function') {
+      return getClaudeSettings();
+    }
+    
+    // Fallback to default settings from config
+    return { ...CLAUDE_ANALYSIS_SETTINGS };
   }
   
   /**

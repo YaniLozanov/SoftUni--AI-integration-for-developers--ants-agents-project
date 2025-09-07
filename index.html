@@ -122,6 +122,32 @@
                 </div>
                 <div class="limits-note">(Tokens: 50-4000, Words: 20-2000)</div>
               </div>
+              
+              <!-- Claude Analysis Settings -->
+              <div class="claude-settings-config">
+                <div class="claude-settings-label">Claude Analysis Settings:</div>
+                <div class="claude-settings-inputs">
+                  <div class="claude-setting-group">
+                    <label for="claudeTemperature">Temperature:</label>
+                    <input type="range" id="claudeTemperature" min="0" max="1" step="0.1" value="0.7" class="claude-range-input">
+                    <span class="claude-value" id="claudeTemperatureValue">0.7</span>
+                  </div>
+                  <div class="claude-setting-group">
+                    <label for="claudeTopP">Top-P:</label>
+                    <input type="range" id="claudeTopP" min="0" max="1" step="0.1" value="0.9" class="claude-range-input">
+                    <span class="claude-value" id="claudeTopPValue">0.9</span>
+                  </div>
+                  <div class="claude-setting-group">
+                    <label for="claudeMaxTokens">Max Tokens:</label>
+                    <input type="number" id="claudeMaxTokens" min="100" max="4000" value="3000" class="claude-number-input">
+                  </div>
+                  <div class="claude-setting-group">
+                    <label for="claudeMaxWords">Max Words:</label>
+                    <input type="number" id="claudeMaxWords" min="50" max="1000" value="600" class="claude-number-input">
+                  </div>
+                </div>
+                <div class="claude-settings-note">(Temperature: 0.0=deterministic, 1.0=random | Top-P: 0.1=focused, 1.0=diverse)</div>
+              </div>
             </div>
             </div>
           </div>
@@ -256,9 +282,43 @@
           toggleIcon.textContent = '▼';
         }
         
+        // Initialize Claude settings
+        initializeClaudeSettings();
+        
         // Update grid layout after loading states
         updateGridLayout();
       });
+
+      // Initialize Claude settings functionality
+      function initializeClaudeSettings() {
+        // Temperature range input
+        const temperatureInput = document.getElementById('claudeTemperature');
+        const temperatureValue = document.getElementById('claudeTemperatureValue');
+        if (temperatureInput && temperatureValue) {
+          temperatureInput.addEventListener('input', function() {
+            temperatureValue.textContent = this.value;
+          });
+        }
+
+        // Top-P range input
+        const topPInput = document.getElementById('claudeTopP');
+        const topPValue = document.getElementById('claudeTopPValue');
+        if (topPInput && topPValue) {
+          topPInput.addEventListener('input', function() {
+            topPValue.textContent = this.value;
+          });
+        }
+      }
+
+      // Get current Claude settings (global function)
+      window.getClaudeSettings = function() {
+        return {
+          temperature: parseFloat(document.getElementById('claudeTemperature')?.value || 0.7),
+          topP: parseFloat(document.getElementById('claudeTopP')?.value || 0.9),
+          maxTokens: parseInt(document.getElementById('claudeMaxTokens')?.value || 3000),
+          maxWords: parseInt(document.getElementById('claudeMaxWords')?.value || 600)
+        };
+      };
 
       // Modal functions
       function openConclusionModal(title, content) {
@@ -272,6 +332,13 @@
         
         // Prevent body scroll when modal is open
         document.body.style.overflow = 'hidden';
+      }
+
+      // New modal function that gets content from data attribute
+      function openConclusionModalFromData(element) {
+        const title = element.querySelector('h4').textContent.replace('👁️', '').trim();
+        const content = decodeURIComponent(element.dataset.conclusionText);
+        openConclusionModal(title, content);
       }
 
       function closeConclusionModal() {
